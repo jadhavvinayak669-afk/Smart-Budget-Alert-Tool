@@ -1,8 +1,65 @@
+# Local ledgers, exports, backups and generated phone QR codes
+/data/
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.db
+*.db-*
+*.sqlitedb
+*.bak
+/exports/
+/backups/
+/phone.png
+/spotlight.png
+
+# Credentials, environment overrides and tunnel configuration
+.env
+.env.*
+!.env.example
+!.env.*.example
+.ngrok/
+.ngrok2/
+ngrok.yml
+ngrok.yaml
+ngrok.exe
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Python environments, caches and build output
 .venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+/build/
+/dist/
+
+# Local tooling and test output
 .tools/
 uv.zip
 uv-meta.json
-data/
-__pycache__/
-.pytest_cache/
 *.log
+*.log.*
+/test-results/
+/playwright-report/
+/node_modules/
+
+# Workstation files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*~
+
+# Keep wheelhouse/, the offline ZIP, checksums and docs/screens/ under version control.

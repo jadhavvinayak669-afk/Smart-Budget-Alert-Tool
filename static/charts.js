@@ -19,7 +19,9 @@ function dashboard(){
  if(data.target)notes.push(fmt(Math.max(0,s.net))+' net savings toward '+fmt(data.target)+'.')
  const bills=data.alerts.filter(x=>x.kind==='Bill')
  if(bills.length)notes.push(bills.length+(bills.length===1?' upcoming payment':' upcoming payments')+' in the next week.')
- return ribbon+(!selected().length?card('Start planning','<p>Create a monthly category to track expenses. Planned income is separate from recorded income.</p>',link('budgets','Set up budgets')):'')+
+ const tools='<div class="dashboard-tools">'+btn('Spending Replay','spotlight','replay','','history')+
+   btn('Budget Rescue','spotlight','rescue','','shield-check')+'</div>'
+ return ribbon+tools+(!selected().length?card('Start planning','<p>Create a monthly category to track expenses. Planned income is separate from recorded income.</p>',link('budgets','Set up budgets')):'')+
  '<div class="columns">'+card('Spending pace',plot('pace','Cumulative spending compared with plan')+'<small>'+comparison+'</small>',select('Chart dates','window',[['31','Full month'],['7','Last 7 days'],['14','Last 14 days']],filter.window))+
  card('Spending by category',ring(ex),link('analytics','Details'))+'</div>'+
  '<div class="columns"><div class="stack">'+card('Recent transactions',txList(rows().slice(0,5)),link('transactions?month='+month))+card('Your insights',notes.map(n=>'<p class="insight">'+ic('sparkles')+' '+n+'</p>').join(''),btn('What if?','sim','','secondary','calculator'))+'</div>'+

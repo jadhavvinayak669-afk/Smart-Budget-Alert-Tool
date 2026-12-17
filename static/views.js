@@ -176,9 +176,41 @@ async function saveForm(op,p,formEl){
  for(let k of ['income','limit','target','amount','saved'])if(k in p)p[k]=cents(p[k])
  await update(op,p)
 }
+async function openSpotlight(tool){
+ dialog('Budget tools','<div class="tool-panel">Opening tools…</div>')
+ const panel=modal.querySelector('.tool-panel')
+ modal.scrollTop=0
+ try{
+  const [tools,response]=await Promise.all([
+   import('./spotlight.js'),fetch('/static/spotlight.html',{signal:AbortSignal.timeout(10000)})
+  ])
+  if(!response.ok)throw Error()
+  const template=new DOMParser().parseFromString(await response.text(),'text/html')
+  if(!modal.open||!panel.isConnected)return
+  const style=template.querySelector('link[rel=stylesheet]')
+  const content=template.getElementById('tools')
+  const shadow=panel.attachShadow({mode:'open'})
+  panel.classList.toggle('dark',data.theme==='dark')
+  const loading=document.createElement('span')
+  loading.textContent='Opening tools…'
+  await new Promise((resolve,reject)=>{
+   style.onload=resolve
+   style.onerror=reject
+   shadow.append(loading,style)
+  })
+  if(!modal.open||!panel.isConnected)return
+  loading.replaceWith(content)
+  const dispose=tools.mountTools(shadow,data,tool,month)
+  modal.scrollTop=0
+  modal.addEventListener('close',()=>{dispose();panel.remove()},{once:true})
+ }catch{
+  panel.replaceWith(Object.assign(document.createElement('p'),{textContent:'Could not open tools. Check your connection and try again.'}))
+ }
+}
 async function action(act,id,b){
  const e=data.entries.find(x=>x.id===id)
  switch(act){
+ case 'spotlight':await openSpotlight(id);break
  case 'menu':document.body.classList.toggle('collapsed');motion($('aside'),{translateX:[-10,0]});if(innerWidth<=960&&document.body.classList.contains('collapsed'))$('nav a').focus();break
  case 'logout':await api('logout',{});location.assign('/login');break
  case 'theme':await update('theme',{theme:data.theme==='light'?'dark':'light'});break

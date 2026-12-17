@@ -57,6 +57,19 @@ class Client:
         return self.call("register",**self.creds)["code"]
 
 
+def test_phone_origin(service,monkeypatch):
+    client=Client(service,"phone")
+    host="phone.example.test"
+    headers={"Host":host,"X-Forwarded-Proto":"https","Origin":"https://"+host}
+    client.call("login",403,headers=headers)
+    monkeypatch.setattr(portal.app.state,"phone_host",host,raising=False)
+    for field,value in [("Host","other.example.test"),("Origin","http://"+host),
+                        ("Origin","https://other.example.test"),("X-Forwarded-Proto","http")]:
+        client.call("login",403,headers={**headers,field:value})
+    client.call("register",headers=headers,**client.creds)
+    client.call("state",headers=headers)
+
+
 def test_session(service):
     a=Client(service,"one")
     a.call("state",401)

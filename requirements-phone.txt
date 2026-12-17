@@ -1,0 +1,3 @@
+-r requirements.txt
+pyngrok==9.1.5
+segno==1.6.6

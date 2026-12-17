@@ -57,10 +57,15 @@ def fail(msg,status=400):
 async def guard(r:Request,call_next):
     start=time.monotonic()
     host=r.headers.get("host","")
-    if not re.fullmatch(r"(localhost|127\.0\.0\.1)(:\d+)?",host):
+    public_host=getattr(app.state,"phone_host",None)
+    if public_host:
+        if host!=public_host or r.headers.get("x-forwarded-proto","").split(",")[-1].strip()!="https":
+            return fail("Invalid demo host or scheme",403)
+    elif not re.fullmatch(r"(localhost|127\.0\.0\.1)(:\d+)?",host):
         return fail("Invalid host",403)
     if r.method=="POST":
-        if r.headers.get("origin","http://"+host)!="http://"+host or r.headers.get("x-ledger")!="1":
+        origin=("https://" if public_host else "http://")+host
+        if r.headers.get("origin","" if public_host else origin)!=origin or r.headers.get("x-ledger")!="1":
             return fail("Invalid origin or request header.",403)
         if not r.headers.get("content-type","").startswith("application/json"):
             return fail("Expected JSON.",415)
@@ -109,7 +114,8 @@ def login(db,uid,remember,**extra):
     ttl=2592000 if remember else 43200
     db.execute("INSERT INTO sessions VALUES(?,?,?)",(digest(token),uid,int(time.time())+ttl))
     out=JSONResponse(dict(ok=True,**extra))
-    out.set_cookie(COOKIE,token,max_age=ttl if remember else None,httponly=True,samesite="strict")
+    out.set_cookie(COOKIE,token,max_age=ttl if remember else None,httponly=True,samesite="strict",
+                   secure=bool(getattr(app.state,"phone_host",None)))
     return out
 
 

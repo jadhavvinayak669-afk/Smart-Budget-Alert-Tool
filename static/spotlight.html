@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en-IN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spending Replay &amp; Budget Rescue · BudgetLedger</title>
+<link rel="stylesheet" href="/static/spotlight.css">
+<script type="module" src="/static/spotlight.js"></script>
+<main>
+  <header><a href="/dashboard" target="_blank" rel="noopener">‹ Dashboard</a><b>BudgetLedger</b><button id="refresh">Refresh</button></header>
+  <section id="message" role="status">Opening your ledger…</section>
+  <div id="tools" hidden>
+    <p id="source"></p>
+    <nav aria-label="Choose a tool">
+      <button id="replay" aria-pressed="true">Spending Replay</button>
+      <button id="rescue" aria-pressed="false">Budget Rescue</button>
+    </nav>
+    <div id="timeline">
+      <section class="hero">
+        <div class="line"><span id="asof"></span><span id="usage"></span></div>
+        <strong id="spent"></strong>
+        <div id="pace"></div>
+        <svg id="chart" viewBox="0 0 320 112" role="img" aria-label="Cumulative spending compared with an even daily budget"></svg>
+        <div class="line legend"><span>━ Spent</span><span>┄ Even pace</span></div>
+      </section>
+      <section>
+        <div class="line"><label for="day">Scrub through the month</label><button class="action" id="play">▶ Play</button></div>
+        <input id="day" type="range" min="1" step="1">
+        <div class="line muted"><span id="start"></span><span id="finish"></span></div>
+        <button id="peak"></button>
+      </section>
+      <section><div class="line"><h2 id="activity"></h2><b id="subtotal"></b></div><div id="purchases"></div></section>
+      <section><h2>Spending against current limits</h2><div id="categories"></div></section>
+    </div>
+    <div id="scenario" hidden>
+      <section class="hero" aria-live="polite">
+        <div id="resultLabel"></div>
+        <strong id="result"></strong>
+        <div id="impact"></div>
+        <div class="meter"><div id="remaining"></div></div>
+        <div id="explanation"></div>
+      </section>
+      <section>
+        <div class="line"><label for="cost">Unexpected cost (₹)</label><button id="reset">Reset</button></div>
+        <input type="text" inputmode="decimal" id="cost" value="0" maxlength="10" aria-describedby="error">
+        <p role="alert" id="error"></p>
+        <div class="options">
+          <button data-cost="2000">Repair<br>₹2,000</button>
+          <button data-cost="8000">Travel<br>₹8,000</button>
+          <button data-cost="18000">Emergency<br>₹18,000</button>
+        </div>
+      </section>
+      <section>
+        <div class="line"><label for="minimum">Keep per day</label><b id="minimumLabel"></b></div>
+        <input id="minimum" type="range" min="0" max="3000" step="50" value="500">
+        <div id="plan" aria-live="polite"></div>
+      </section>
+      <section>
+        <h2>Protect the essentials</h2>
+        <div class="item line"><span>Monthly budget left</span><b id="budget"></b></div>
+        <div class="item line"><span>Recorded income less expenses</span><b id="cash"></b></div>
+        <label class="item line"><span><input type="checkbox" id="reserve" checked>Unpaid bills this month</span><b id="bills"></b></label>
+        <div class="muted" id="billNames"></div>
+        <label class="item line"><span><input type="checkbox" id="protect" checked>Savings target</span><b id="target"></b></label>
+        <p class="muted">Uses the lower of budget left and cash after protected savings, then subtracts reserved bills and the extra cost. Includes today. No future income assumed.</p>
+      </section>
+    </div>
+    <footer>Read-only preview · No transactions or settings are changed.</footer>
+  </div>
+</main>
+</html>

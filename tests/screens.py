@@ -1,0 +1,122 @@
+"""Optional Playwright QA. Run against an isolated server only."""
+import sys,uuid,os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+dest=Path("docs/screens")
+dest.mkdir(exist_ok=True)
+base="http://127.0.0.1:"+sys.argv[1]
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(channel="msedge",headless=True)
+    p=browser.new_page(viewport={"width":1366,"height":768},reduced_motion="reduce")
+    errors=[]
+    p.on("pageerror",lambda err:errors.append(str(err)))
+    p.on("console",lambda m:errors.append(m.text) if m.type=="error" else None)
+    p.on("dialog",lambda dlg:dlg.accept())
+    p.route("**/*",lambda route: route.continue_() if route.request.url.startswith(base+"/") else route.abort())
+    def shot(name):
+        p.evaluate("document.fonts.ready")
+        p.screenshot(path=dest/(name+".png"),full_page=True)
+    p.set_default_timeout(4000)
+    p.goto(base+"/login")
+    shot('login')
+    p.goto(base+"/register")
+    p.get_by_label('Email').fill(uuid.uuid4().hex+'@example.test')
+    p.get_by_label('Password').fill(uuid.uuid4().hex)
+    p.get_by_role("button",name="Create account").click()
+    p.get_by_text('I’ve saved it').click()
+    p.wait_for_url('**/onboarding')
+    p.get_by_text("Make this ledger yours").wait_for()
+    shot('onboarding')
+    p.locator('[name=name]').fill('Empty account')
+    p.locator('[name=limit]').fill('30000')
+    buttonSetup=p.get_by_role('button',name='Open my dashboard')
+    buttonSetup.click()
+    p.get_by_text("Start planning").wait_for()
+    shot("empty")
+    p.get_by_role('button',name='Sign out').first.click()
+    p.wait_for_url('**/login')
+    p.goto(base+'/register')
+    p.get_by_label('Email').fill(uuid.uuid4().hex+'@example.test')
+    p.get_by_label('Password').fill(uuid.uuid4().hex)
+    p.get_by_role("button",name="Create account").click()
+    p.get_by_text('I’ve saved it').click()
+    p.get_by_text("Explore a separate sample ledger").click()
+    p.wait_for_url('**/dashboard')
+    p.locator('#pace').wait_for()
+    shot('dashboard')
+    def button(label):
+        return p.get_by_role("button",name=label,exact=True).first
+    def visit(route):
+        p.goto(base+"/"+route)
+        p.locator("#content section").first.wait_for()
+    def save(label):
+        button(label).click()
+        p.locator("dialog").wait_for(state="hidden")
+    def amount(n):
+        p.locator('dialog [name=amount]').fill(str(n))
+    for n,expected in [(700,"Near limit"),(1000,"Over budget")]:
+        button("Add transaction").click()
+        amount(n)
+        p.locator('#impact').get_by_text(expected,exact=False).wait_for()
+        if n==1000:shot("drawer")
+        save("Save transaction")
+        assert expected in p.locator("body").inner_text()
+    visit("transactions")
+    button("Delete transaction").click()
+    p.get_by_text("Changes saved").wait_for()
+    assert "₹700" in p.locator("body").inner_text() and "₹1,000" not in p.locator("body").inner_text()
+    visit("goals")
+    button("Contribution or withdrawal").click()
+    amount(500)
+    save("Save")
+    p.get_by_text("₹48,500",exact=True).wait_for()
+    visit("recurring")
+    button("New schedule").click()
+    for k,v in dict(name="Cafe",category="Food",amount="20").items():
+        p.locator(f'dialog [name={k}]').fill(v)
+    save("Save")
+    button("Post").click()
+    save("Save transaction")
+    p.reload()
+    p.get_by_text("Payment schedules").wait_for()
+    assert not button("Post").count()
+    visit("analytics")
+    button("Last 3 months").click()
+    assert len(p.locator('#barsTable tbody tr').all())==3
+    shot("analytics")
+    visit("dashboard")
+    p.locator(".legend").filter(has_text="Food").click()
+    p.wait_for_url('**/transactions?*')
+    p.get_by_text('5 matching entries').wait_for()
+    visit('dashboard')
+    button('What if?').click()
+    amount(1000)
+    p.locator('#impact').get_by_text('Over budget',exact=False).wait_for()
+    save('Done')
+    p.reload()
+    p.get_by_text('₹780 left',exact=True).first.wait_for()
+    button('Add transaction').click()
+    p.locator('dialog select[name=kind]').select_option('Income')
+    amount(2500)
+    save('Save transaction')
+    p.get_by_text('₹77,500',exact=True).wait_for()
+    for theme in ("light","dark"):
+        if theme=="dark":
+            button("Switch theme").click()
+            p.locator('body.dark').wait_for()
+        for route in ("dashboard","analytics","transactions","budgets","calendar","recurring","goals","notifications","profile","settings"):
+            p.set_viewport_size(dict(width=1366,height=768))
+            visit(route)
+            if theme=="light" and route not in ("analytics","dashboard"):shot(route)
+            if theme=="dark" and route=="dashboard":shot("dark")
+            for width,height in [(360,800),(390,844),(768,1024),(1366,768),(1440,900),(1920,1080)]:
+                p.set_viewport_size(dict(width=width,height=height))
+                p.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+                delta=p.evaluate("document.documentElement.scrollWidth-innerWidth")
+                if delta>0:errors.append((route,theme,width,delta))
+                if width==390 and route=="dashboard":shot("mobile-"+theme)
+    print('Issues',ascii(errors))
+    browser.close()
+    assert not errors
+

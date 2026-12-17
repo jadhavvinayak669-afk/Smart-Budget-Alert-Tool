@@ -53,6 +53,12 @@ nav a b,.bell b{background:#ba3145;color:white;border-radius:20px;font-size:11px
 .workspace main{padding:24px 32px 56px;max-width:1630px;margin:auto}
 .toolbar{margin-bottom:22px}#month{width:auto;min-height:46px}
 #content,.grid{display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr)}
+.dashboard-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dashboard-tools button{justify-content:center;background:var(--paper);color:var(--accent);border:1px solid var(--line);border-radius:14px;min-height:52px;box-shadow:var(--shadow)}
+.dashboard-tools button:hover{background:var(--soft)}
+dialog:has(.tool-panel){background:var(--bg);padding:0 14px 12px;width:min(560px,96vw);overscroll-behavior:contain}
+dialog:has(.tool-panel)>.between{position:sticky;top:0;z-index:1;background:var(--bg);padding:10px 0;margin:0}
+@media(max-width:480px){.dashboard-tools{gap:8px}.dashboard-tools button{padding:8px 3px;gap:5px;font-size:12px;white-space:normal}.dashboard-tools svg{width:17px;flex-shrink:0}}
 .pair,.columns,.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
 .columns{grid-template-columns:minmax(0,1.58fr) minmax(0,1fr)}
 .card{min-width:0;padding:22px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow-wrap:anywhere}
